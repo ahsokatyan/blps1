@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BLPS1 YT</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">BLPS1 Frontend</p>
+          <h1>Управление видео и монетизацией</h1>
+          <p class="hero-copy">
+            Один экран для всех операций из OpenAPI: авторы, видео, обработка,
+            метрики и выплаты.
+          </p>
+        </div>
+        <!-- <div class="hero-panel">
+          <div class="inline-actions">
+            <button id="healthCheck" type="button" class="ghost">Проверить API</button>
+          </div>
+        </div> -->
+      </header>
+
+      <main class="grid">
+        <section class="card">
+          <h2>Авторы</h2>
+          <form id="createUserForm" class="stack">
+            <label class="field">
+              <span>Имя</span>
+              <input name="name" type="text" required />
+            </label>
+            <label class="field">
+              <span>Email</span>
+              <input name="email" type="email" required />
+            </label>
+            <label class="field">
+              <span>Платёжный аккаунт</span>
+              <input name="paymentAccount" type="text" />
+            </label>
+            <button type="submit">Создать автора</button>
+          </form>
+
+          <form id="getUserForm" class="stack compact">
+            <label class="field">
+              <span>User ID</span>
+              <input name="id" type="number" min="1" required />
+            </label>
+            <button type="submit" class="ghost">Получить автора</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Видео</h2>
+          <form id="createVideoForm" class="stack">
+            <label class="field">
+              <span>Author ID</span>
+              <input name="authorId" type="number" min="1" required />
+            </label>
+            <label class="field">
+              <span>Название</span>
+              <input name="title" type="text" required />
+            </label>
+            <label class="field">
+              <span>Описание</span>
+              <textarea name="description" rows="3"></textarea>
+            </label>
+            <div class="split">
+              <label class="field">
+                <span>Visibility</span>
+                <select name="visibility">
+                  <option value="PUBLIC">PUBLIC</option>
+                  <option value="UNLISTED">UNLISTED</option>
+                  <option value="PRIVATE">PRIVATE</option>
+                </select>
+              </label>
+              <label class="field toggle">
+                <span>Монетизация</span>
+                <select name="monetizationRequested">
+                  <option value="true">true</option>
+                  <option value="false">false</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit">Создать видео</button>
+          </form>
+
+          <form id="listVideosForm" class="stack compact">
+            <div class="split">
+              <label class="field">
+                <span>Author ID</span>
+                <input name="authorId" type="number" min="1" />
+              </label>
+              <label class="field">
+                <span>Status</span>
+                <select name="status">
+                  <option value="">Любой</option>
+                  <option value="DRAFT">DRAFT</option>
+                  <option value="UPLOADED">UPLOADED</option>
+                  <option value="PROCESSING">PROCESSING</option>
+                  <option value="READY_FOR_REVIEW">READY_FOR_REVIEW</option>
+                  <option value="REJECTED">REJECTED</option>
+                  <option value="PUBLISHED">PUBLISHED</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" class="ghost">Получить список видео</button>
+          </form>
+
+          <form id="getVideoForm" class="stack compact">
+            <label class="field">
+              <span>Video ID</span>
+              <input name="id" type="number" min="1" required />
+            </label>
+            <button type="submit" class="ghost">Получить видео</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Смена статусов</h2>
+          <form id="videoActionForm" class="stack">
+            <label class="field">
+              <span>Video ID</span>
+              <input name="videoId" type="number" min="1" required />
+            </label>
+            <label class="field">
+              <span>Имя файла</span>
+              <input name="fileName" type="text" placeholder="video.mp4" />
+            </label>
+            <label class="field">
+              <span>Причина отказа</span>
+              <textarea name="reason" rows="2" placeholder="Неверный формат"></textarea>
+            </label>
+            <label class="field">
+              <span>Решение по монетизации</span>
+              <select name="allowed">
+                <option value="true">allowed</option>
+                <option value="false">denied</option>
+              </select>
+            </label>
+          </form>
+
+          <div class="action-grid">
+            <button type="button" data-action="upload">Upload file</button>
+            <button type="button" data-action="process">Start processing</button>
+            <button type="button" data-action="process-success">Process success</button>
+            <button type="button" data-action="process-fail" class="warn">Process fail</button>
+            <button type="button" data-action="monetization-review">Review monetization</button>
+            <button type="button" data-action="publish">Publish video</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Метрики</h2>
+          <form id="addMetricForm" class="stack">
+            <label class="field">
+              <span>Video ID</span>
+              <input name="videoId" type="number" min="1" required />
+            </label>
+            <div class="split">
+              <label class="field">
+                <span>Начало периода</span>
+                <input name="periodStart" type="date" required />
+              </label>
+              <label class="field">
+                <span>Конец периода</span>
+                <input name="periodEnd" type="date" required />
+              </label>
+            </div>
+            <div class="split">
+              <label class="field">
+                <span>Просмотры</span>
+                <input name="views" type="number" min="0" required />
+              </label>
+              <label class="field">
+                <span>Клики</span>
+                <input name="clicks" type="number" min="0" required />
+              </label>
+            </div>
+            <label class="field">
+              <span>Оценочный доход</span>
+              <input name="estimatedRevenue" type="number" min="0" step="0.01" required />
+            </label>
+            <div class="inline-actions">
+              <button type="submit">Добавить метрики</button>
+              <button id="getMetricsButton" type="button" class="ghost">Получить метрики</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Выплаты</h2>
+          <form id="calculatePayoutForm" class="stack">
+            <label class="field">
+              <span>Author ID</span>
+              <input name="authorId" type="number" min="1" required />
+            </label>
+            <div class="split">
+              <label class="field">
+                <span>Начало периода</span>
+                <input name="periodStart" type="date" required />
+              </label>
+              <label class="field">
+                <span>Конец периода</span>
+                <input name="periodEnd" type="date" required />
+              </label>
+            </div>
+            <div class="inline-actions">
+              <button type="submit">Рассчитать выплату</button>
+              <button id="getPayoutsButton" type="button" class="ghost">Получить выплаты</button>
+            </div>
+          </form>
+
+          <form id="payPayoutForm" class="stack compact">
+            <label class="field">
+              <span>Payout ID</span>
+              <input name="id" type="number" min="1" required />
+            </label>
+            <button type="submit" class="ghost">Подтвердить выплату</button>
+          </form>
+        </section>
+
+        <section class="card response-card">
+          <div class="response-head">
+            <div>
+              <h2>Ответ API</h2>
+              <p id="responseMeta" class="muted">Ещё нет запросов</p>
+            </div>
+            <button id="clearResponse" type="button" class="ghost">Очистить</button>
+          </div>
+          <pre id="responseOutput">{
+  "status": "idle"
+}</pre>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

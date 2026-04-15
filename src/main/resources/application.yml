@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/studs
+    username: s367056
+    password: hREvnwpB3e8wEhyp
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    defer-datasource-initialization: false
+  sql:
+    init:
+      mode: always
+
+server:
+  port: 9913
+  error:
+    include-message: never
+
+app:
+  payout:
+    min-amount: 100.00

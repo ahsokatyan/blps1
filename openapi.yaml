@@ -1,0 +1,758 @@
+openapi: 3.0.3
+info:
+  title: Video Management and Monetization
+  version: 1.0.0
+  description: |
+    Spring Boot приложения, реализующее процесс загрузки, обработки, публикации, монетизации видео и расчёта выплат.
+
+servers:
+  - url: http://localhost:9913
+
+tags:
+  - name: Users
+  - name: Videos
+  - name: Metrics
+  - name: Payouts
+
+paths:
+  /api/users:
+    post:
+      tags: [Users]
+      summary: Создать автора
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Автор создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+
+  /api/users/{id}:
+    get:
+      tags: [Users]
+      summary: Получить автора по id
+      operationId: getUserById
+      parameters:
+        - $ref: '#/components/parameters/UserIdPath'
+      responses:
+        '200':
+          description: Автор найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '404':
+          description: Автор не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/videos:
+    post:
+      tags: [Videos]
+      summary: Создать карточку видео
+      operationId: createVideo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVideoRequest'
+      responses:
+        '201':
+          description: Видео создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoResponse'
+        '400':
+          description: Некорректный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags: [Videos]
+      summary: Получить список видео
+      operationId: getVideos
+      parameters:
+        - in: query
+          name: authorId
+          required: false
+          schema:
+            type: integer
+            format: int64
+        - in: query
+          name: status
+          required: false
+          schema:
+            $ref: '#/components/schemas/VideoStatus'
+      responses:
+        '200':
+          description: Список видео
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VideoResponse'
+
+  /api/videos/{id}:
+    get:
+      tags: [Videos]
+      summary: Получить видео по id
+      operationId: getVideoById
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      responses:
+        '200':
+          description: Видео найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/videos/{id}/upload:
+    post:
+      tags: [Videos]
+      summary: Загрузить файл видео
+      operationId: uploadVideoFile
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadVideoRequest'
+      responses:
+        '200':
+          description: Файл привязан к видео, статус изменён на UPLOADED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoResponse'
+        '400':
+          description: Некорректный переход статуса или данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/videos/{id}/process:
+    post:
+      tags: [Videos]
+      summary: Запустить обработку видео
+      operationId: startVideoProcessing
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      responses:
+        '200':
+          description: Обработка запущена, статус PROCESSING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoResponse'
+        '400':
+          description: Некорректный переход статуса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/videos/{id}/process-success:
+    post:
+      tags: [Videos]
+      summary: Завершить обработку успешно
+      operationId: completeVideoProcessingSuccess
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      responses:
+        '200':
+          description: Обработка завершена успешно
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoResponse'
+        '400':
+          description: Некорректный переход статуса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/videos/{id}/process-fail:
+    post:
+      tags: [Videos]
+      summary: Завершить обработку с ошибкой
+      operationId: completeVideoProcessingFail
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProcessFailRequest'
+      responses:
+        '200':
+          description: Видео отклонено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoResponse'
+        '400':
+          description: Некорректный переход статуса или отсутствует причина
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/videos/{id}/monetization-review:
+    post:
+      tags: [Videos]
+      summary: Проверить монетизацию видео
+      operationId: reviewVideoMonetization
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MonetizationReviewRequest'
+      responses:
+        '200':
+          description: Решение по монетизации сохранено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoResponse'
+        '400':
+          description: Некорректный переход статуса или монетизация не запрашивалась
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/videos/{id}/publish:
+    post:
+      tags: [Videos]
+      summary: Опубликовать видео
+      operationId: publishVideo
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      responses:
+        '200':
+          description: Видео опубликовано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoResponse'
+        '400':
+          description: Видео нельзя опубликовать в текущем состоянии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/videos/{id}/metrics:
+    post:
+      tags: [Metrics]
+      summary: Добавить метрики по видео
+      operationId: addVideoMetrics
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVideoMetricRequest'
+      responses:
+        '201':
+          description: Метрики добавлены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoMetricResponse'
+        '400':
+          description: Метрики нельзя добавить в текущем состоянии видео
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags: [Metrics]
+      summary: Получить метрики видео
+      operationId: getVideoMetrics
+      parameters:
+        - $ref: '#/components/parameters/VideoIdPath'
+      responses:
+        '200':
+          description: Список метрик по видео
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VideoMetricResponse'
+        '404':
+          description: Видео не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/payouts/calculate:
+    post:
+      tags: [Payouts]
+      summary: Рассчитать выплату автору за период
+      operationId: calculatePayout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalculatePayoutRequest'
+      responses:
+        '200':
+          description: Выплата рассчитана или определено, что порог не достигнут
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutCalculationResponse'
+        '400':
+          description: Некорректный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/payouts:
+    get:
+      tags: [Payouts]
+      summary: Получить выплаты автора
+      operationId: getPayouts
+      parameters:
+        - in: query
+          name: authorId
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Список выплат автора
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PayoutResponse'
+        '400':
+          description: Не указан authorId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/payouts/{id}/pay:
+    post:
+      tags: [Payouts]
+      summary: Подтвердить выплату
+      operationId: payPayout
+      parameters:
+        - $ref: '#/components/parameters/PayoutIdPath'
+      responses:
+        '200':
+          description: Выплата подтверждена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutResponse'
+        '400':
+          description: Выплату нельзя подтвердить в текущем статусе
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Выплата не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  parameters:
+    UserIdPath:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+    VideoIdPath:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+    PayoutIdPath:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+  schemas:
+    Visibility:
+      type: string
+      enum:
+        - PUBLIC
+        - UNLISTED
+        - PRIVATE
+
+    VideoStatus:
+      type: string
+      enum:
+        - DRAFT
+        - UPLOADED
+        - PROCESSING
+        - READY_FOR_REVIEW
+        - REJECTED
+        - PUBLISHED
+
+    MonetizationStatus:
+      type: string
+      enum:
+        - NOT_REQUESTED
+        - PENDING_REVIEW
+        - ALLOWED
+        - DENIED
+
+    PayoutStatus:
+      type: string
+      enum:
+        - PENDING
+        - PAID
+
+    CreateUserRequest:
+      type: object
+      required:
+        - name
+        - email
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        paymentAccount:
+          type: string
+          maxLength: 255
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        email:
+          type: string
+        paymentAccount:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateVideoRequest:
+      type: object
+      required:
+        - authorId
+        - title
+        - visibility
+        - monetizationRequested
+      properties:
+        authorId:
+          type: integer
+          format: int64
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+        monetizationRequested:
+          type: boolean
+
+    UploadVideoRequest:
+      type: object
+      required:
+        - fileName
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+
+    ProcessFailRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+
+    MonetizationReviewRequest:
+      type: object
+      required:
+        - allowed
+      properties:
+        allowed:
+          type: boolean
+
+    CreateVideoMetricRequest:
+      type: object
+      required:
+        - periodStart
+        - periodEnd
+        - views
+        - clicks
+        - estimatedRevenue
+      properties:
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        views:
+          type: integer
+          minimum: 0
+        clicks:
+          type: integer
+          minimum: 0
+        estimatedRevenue:
+          type: number
+          format: double
+          minimum: 0
+
+    CalculatePayoutRequest:
+      type: object
+      required:
+        - authorId
+        - periodStart
+        - periodEnd
+      properties:
+        authorId:
+          type: integer
+          format: int64
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+
+    VideoResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        authorId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        fileName:
+          type: string
+          nullable: true
+        visibility:
+          $ref: '#/components/schemas/Visibility'
+        monetizationRequested:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/VideoStatus'
+        monetizationStatus:
+          $ref: '#/components/schemas/MonetizationStatus'
+        rejectionReason:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        monetized:
+          type: boolean
+          description: true, если видео опубликовано с монетизацией
+
+    VideoMetricResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        videoId:
+          type: integer
+          format: int64
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        views:
+          type: integer
+        clicks:
+          type: integer
+        estimatedRevenue:
+          type: number
+          format: double
+        calculated:
+          type: boolean
+
+    PayoutResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        authorId:
+          type: integer
+          format: int64
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        amount:
+          type: number
+          format: double
+        status:
+          $ref: '#/components/schemas/PayoutStatus'
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    PayoutCalculationResponse:
+      type: object
+      properties:
+        payoutCreated:
+          type: boolean
+        thresholdReached:
+          type: boolean
+        thresholdAmount:
+          type: number
+          format: double
+        totalAmount:
+          type: number
+          format: double
+        payout:
+          allOf:
+            - $ref: '#/components/schemas/PayoutResponse'
+          nullable: true
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
